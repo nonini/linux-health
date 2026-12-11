@@ -1,10 +1,16 @@
 <?php
 
-namespace gipfl\LinuxHealth;
+namespace nonini\LinuxHealth;
+
+use stdClass;
 
 class Network
 {
-    public static function getInterfaceCounters($procFile = '/proc/net/dev')
+    /**
+     * @param string $procFile
+     * @return array<string, stdClass>
+     */
+    public static function getInterfaceCounters(string $procFile = '/proc/net/dev'): array
     {
         // Header looks like this:
         // Inter-|   Receive                                                |  Transmit
@@ -12,10 +18,19 @@ class Network
         //        (...from above line) errs drop fifo colls carrier compressed
 
         $lines = \file($procFile, FILE_IGNORE_NEW_LINES);
+        if (! is_array($lines)) {
+            return [];
+        }
         \array_shift($lines);
-        $headers = preg_split('/\|/', array_shift($lines));
+        $headers = preg_split('/\|/', array_shift($lines) ?? '');
+        if (! is_array($headers)) {
+            return [];
+        }
         $rxHeaders = preg_split('/\s+/', $headers[1]);
         $txHeaders = preg_split('/\s+/', $headers[2]);
+        if (! is_array($rxHeaders) || ! is_array($txHeaders)) {
+            return [];
+        }
 
         $headers = [];
         foreach ($rxHeaders as $rx) {
@@ -27,7 +42,10 @@ class Network
         $interfaces = [];
         foreach ($lines as $line) {
             $parts = preg_split('/\s+|\|/', trim($line));
-            $ifName = rtrim(array_shift($parts), ':');
+            if (! is_array($parts)) {
+                continue;
+            }
+            $ifName = rtrim(array_shift($parts) ?? '', ':');
             $interfaces[$ifName] = (object) array_combine($headers, $parts);
         }
 

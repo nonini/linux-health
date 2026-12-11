@@ -1,12 +1,15 @@
 <?php
 
-namespace gipfl\LinuxHealth;
+namespace nonini\LinuxHealth;
 
 class Cpu
 {
-    public static function getCounters($procFile = '/proc/stat')
+    /**
+     * @return array<string, array<string, int>>
+     */
+    public static function getCounters(string $procFile = '/proc/stat'): array
     {
-        $info = [];
+        // $info = [];
         $cpus = [];
 
         $cpuKeys = [     // From 'man proc':
@@ -35,24 +38,37 @@ class Cpu
         // processes 2079015 -> Number of forks since boot
         // procs_running 6   -> Number of processes in  runnable  state
         // procs_blocked 0   -> Number  of processes blocked waiting for I/O to complete
+        $lines = file($procFile, FILE_IGNORE_NEW_LINES);
+        if (! is_array($lines)) {
+            return [];
+        }
 
-        foreach (file($procFile, FILE_IGNORE_NEW_LINES) as $line) {
+        foreach ($lines as $line) {
             $parts = preg_split('/\s+/', $line);
+            if (! is_array($parts)) {
+                continue; // phpstan, will not happen
+            }
             $key = array_shift($parts);
-            if (substr($key, 0, 3) === 'cpu') {
+            if ($key !== null && substr($key, 0, 3) === 'cpu') {
                 // TODO: handle count mismatch
-                $cpus[$key] = array_combine(
+                $parts = array_map(fn ($val) => (int) $val, $parts); // fails for values > 2^63, no unsigned int
+                $combined = array_combine(
                     array_slice($cpuKeys, 0, count($parts), true),
                     $parts
                 );
+                if (false === $combined) {
+                    continue; // phpstan, will not happen
+                }
 
+                $cpus[$key] = $combined;
                 for ($i = count($cpus[$key]) - 1; $i < count($cpuKeys); $i++) {
                     $cpus[$key][$cpuKeys[$i]] = 0;
                 }
-            } else {
-                $info[$key] = $parts;
+            // } else {
+            //     $info[$key] = $parts;
             }
         }
+        // print_r($info); -> intr, ctxt, btime, processes, procs_running, procs__blocked, softirq
 
         return $cpus;
     }

@@ -1,22 +1,43 @@
 <?php
 
-namespace gipfl\LinuxHealth;
+namespace nonini\LinuxHealth;
+
+use stdClass;
 
 class Memory
 {
-    protected static $pageSize;
+    /** @var int|false|null */
+    protected static $pageSize = null;
 
-    public static function getUsageForPid($pid)
+    public static function getUsageForPid(int $pid): ?stdClass
     {
-        $pid = (int) $pid;
-        $content = @file_get_contents("/proc/$pid/statm");
+        return static::getUsageFromFile("/proc/$pid/statm");
+    }
+
+    public static function getPageSize(): ?int
+    {
+        if (self::$pageSize === false) {
+            return null;
+        }
+        if (null === ($size = self::detectPageSize())) {
+            self::$pageSize = false;
+            return null;
+        }
+        self::$pageSize = $size;
+
+        return self::$pageSize;
+    }
+
+    public static function getUsageFromFile(string $filename): ?stdClass
+    {
+        $content = @file_get_contents($filename);
         if ($content === false) {
-            return false;
+            return null;
         }
 
         $pageSize = static::getPageSize();
         if ($pageSize === null) {
-            return false;
+            return null;
         }
         $parts = explode(' ', $content);
 
@@ -27,26 +48,18 @@ class Memory
         ];
     }
 
-    /**
-     * @return int
-     */
-    public static function getPageSize()
+    protected static function setPageSize(int $pageSize): void
     {
-        if (self::$pageSize === null) {
-            $output = trim(`getconf PAGESIZE 2>&1`);
-            if (strlen($output)) {
-                self::$pageSize = (int) $output;
-            }
-        }
-
-        return self::$pageSize;
+        self::$pageSize = $pageSize;
     }
 
-    /**
-     * @param int $pageSize
-     */
-    public static function setPageSize($pageSize)
+    protected static function detectPageSize(): ?int
     {
-        self::$pageSize = (int) $pageSize;
+        $output = shell_exec('getconf PAGESIZE 2>&1');
+        if (is_string($output) && strlen($output)) {
+            return (int) trim($output);
+        }
+
+        return null;
     }
 }

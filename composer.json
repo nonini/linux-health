@@ -1,6 +1,6 @@
 {
-    "name": "gipfl/linux-health",
-    "description": "Various little Linux Health based classes",
+    "name": "nonini/linux-health",
+    "description": "Random collection of Linux-related health counters",
     "type": "library",
     "license": "MIT",
     "authors": [
@@ -14,10 +14,16 @@
     },
     "autoload": {
         "psr-4": {
-            "gipfl\\LinuxHealth\\": "src"
+            "nonini\\LinuxHealth\\": "src"
         }
     },
     "require": {
-        "php": ">=5.4.0"
+        "php": ">=7.4.0"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.4 || ^1.10",
+        "phpunit/phpunit": ">=10.5 || ^9.5",
+        "squizlabs/php_codesniffer": "^4 || ^3.7",
+        "symplify/easy-coding-standard": "^13 || ^12"
     }
 }
