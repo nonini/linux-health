@@ -9,7 +9,7 @@ class Memory
     /** @var int|false|null */
     protected static $pageSize = null;
 
-    public static function getUsageForPid(int $pid): ?stdClass
+    public static function getUsageForPid(int $pid): ?ProcessMemoryInfo
     {
         return static::getUsageFromFile("/proc/$pid/statm");
     }
@@ -28,7 +28,7 @@ class Memory
         return self::$pageSize;
     }
 
-    public static function getUsageFromFile(string $filename): ?stdClass
+    public static function getUsageFromFile(string $filename): ?ProcessMemoryInfo
     {
         $content = @file_get_contents($filename);
         if ($content === false) {
@@ -41,11 +41,11 @@ class Memory
         }
         $parts = explode(' ', $content);
 
-        return (object) [
-            'size'   => $pageSize * (int) $parts[0],
-            'rss'    => $pageSize * (int) $parts[1],
-            'shared' => $pageSize * (int) $parts[3],
-        ];
+        return new ProcessMemoryInfo(
+            $pageSize * (int) $parts[0],
+            $pageSize * (int) $parts[1],
+            $pageSize * (int) $parts[3],
+        );
     }
 
     protected static function setPageSize(int $pageSize): void
